@@ -10,14 +10,14 @@ year: Fall 2026-2027
 venue: Zewail City
 class: 'text-center'
 mdc: true
-lecture: 7- TD
+lecture: 7 - TD
 slide:
   disableSlideNumbers: true
 slide_info: false
 ---
 
 # Reinforcement Learning <br> (DSAI 402)
-## Lecture 6: Monte Carlo Control and TD Prediction
+## Lecture 7: Temporal Difference (TD) Prediction
 
 **Prof. Mohamed Ghalwash**
 <Email v="mghalwash@zewailcity.edu.eg" />
@@ -28,11 +28,61 @@ _Zewail City University_
 Lecture 7, Monday 16 November 2026
 
 ---
+layout: top-title
+color: sky-light
+align: lt
+title: Today
+---
+
+:: title ::
+
+# Agenda
+
+:: content ::
+
+**Objectives**: you should be able to run the TD(0) update by hand, explain bootstrapping, compare the MC and TD targets and decide whether DP, MC or TD fits a given problem.
+
+- Recap: where we stopped with MC control
+- Why wait for the end of the episode?
+- TD(0) prediction: the TD target, the TD error and bootstrapping
+- MC vs TD: bias, variance and which one learns faster
+- Apply it: the fifth application paper, TD-Gammon
+- Practice it: turn six problems into RL problems
+
+Next week: TD control, i.e. Q-learning and SARSA.
+
+
+---
+layout: top-title
+color: light
+align: lt
+title: Recap
+---
+
+:: title ::
+
+# Where We Stopped: MC Control
+
+:: content ::
+
+- Without a model, we learn action values $Q(s, a)$, so the greedy step is $\arg\max_a Q(s, a)$.
+- An $\epsilon$-greedy policy keeps every action tried.
+- MC control is GPI. After each episode, it updates $Q$ with the returns and then makes the policy $\epsilon$-greedy with respect to the new $Q$.
+- It is on-policy, i.e. the policy that plays is the policy that we improve.
+
+<v-click>
+
+MC changes its values only after the episode ends. When is that a problem?
+
+</v-click>
+
+
+---
 layout: section
 color: sky
 ---
 
-# Part 2: Temporal Difference Prediction
+# Part 1: TD(0) Prediction
 
 ---
 layout: top-title
@@ -58,10 +108,6 @@ title: Why wait
 
 When you see the rain at minute 5, do you wait until you get home to say "my first guess was too low"?
 
-<!--
-This is Example 6.1 of Sutton and Barto. You guess how long the drive home will take and change your guess as things happen.
-Ask the class before the next slide. Most people change their guess right away. That is the idea of TD.
--->
 
 ---
 layout: top-title
@@ -76,10 +122,16 @@ title: Why wait
 
 :: content ::
 
-![MC and TD changes to the guesses of the drive home](./images/lec6_driving.svg){width=86% .mx-auto}
+$$
+V(S_t) \leftarrow V(S_t) + \alpha \big[\, \textcolor{#eb6834}{G_t - V(S_t)} \,\big]
+$$
 
-- **MC** moves every guess toward the real total, 43. It can do this only after you arrive.
-- **TD** moves each guess toward the next guess. It can do this one step later.
+Each orange arrow is $G_t - V(S_t)$, i.e. the real total (43) minus the guess. At *Leave office* it is ${43 - 30 = 13}$.
+
+![MC and TD changes to the guesses of the drive home](./images/lec6_driving.svg){width=62% .mx-auto}
+
+**MC** can move its guesses only after you arrive. **TD** can move each guess one step later.
+
 
 ---
 layout: top-title
@@ -94,29 +146,47 @@ title: The update
 
 :: content ::
 
-MC with a fixed step size $\alpha$:
+MC, from the last slide:
 
 $$
-V(S_t) \leftarrow V(S_t) + \alpha \big[\, G_t - V(S_t) \,\big]
+V(S_t) \leftarrow V(S_t) + \alpha \big[\, \textcolor{#eb6834}{G_t} - V(S_t) \,\big]
 $$
 
 TD(0): replace the full return $G_t$ by one real reward plus the current guess of the next state.
 
 $$
-V(S_t) \leftarrow V(S_t) + \alpha \big[\, \underbrace{R_{t+1} + \gamma\, V(S_{t+1})}_{\text{TD target}} - V(S_t) \,\big]
+V(S_t) \leftarrow V(S_t) + \alpha \big[\, \underbrace{\textcolor{#2a78d6}{R_{t+1} + \gamma\, V(S_{t+1})}}_{\text{TD target}} - V(S_t) \,\big]
 $$
 
 $$
 \delta_t = R_{t+1} + \gamma\, V(S_{t+1}) - V(S_t) \qquad \text{(the TD error)}
 $$
 
-- It has the same shape as before: new = old + step size × (target − old).
+- Drive home: the first step took $R = 5$ minutes and the new guess is 35 minutes left. The TD target is $5 + 35 = 40$, so $\delta = 40 - 30 = 10$. This is the first blue arrow.
 - Using a guess like $V(S_{t+1})$ to update another guess is called **bootstrapping**.
 - The value of the end state is always 0.
 
-<!--
-Why the target makes sense: v_pi(s) = E[R_{t+1} + gamma v_pi(S_{t+1}) | S_t = s]. This is the Bellman equation for v_pi from lecture 4. DP takes this expectation with the model. TD takes one sample of it.
--->
+
+---
+layout: top-title
+color: light
+align: lt
+title: Recall
+---
+
+:: title ::
+
+# Recall: The Bridge Walk
+
+:: content ::
+
+![The bridge walk: the river, squares A to E and home](./images/lec5_bridge.svg){width=100%}
+
+- From lecture 5: each walk starts at C, and a coin moves the robot one square left or right.
+- Every move gives 0, except the move into 🏠, which gives $+1$. We use $\gamma = 1$.
+- A walk ends at 🌊 or 🏠. Nothing comes after the end, so the value of 🌊 and of 🏠 is 0.
+- The true values of A to E are $\tfrac{1}{6}, \tfrac{2}{6}, \dots, \tfrac{5}{6}$, i.e. the chance that a walk from that square ends at 🏠.
+
 
 ---
 layout: top-title
@@ -131,7 +201,7 @@ title: By hand
 
 :: content ::
 
-Every value starts at 0.5, the river and 🏠 are worth 0, $\alpha = 0.1$ and $\gamma = 1$. Walk 1 from last week was C B C D E 🏠.
+Every value starts at 0.5, $\alpha = 0.1$ and $\gamma = 1$. We replay walk 1 from lecture 5, i.e. C B C D E 🏠.
 
 | Step | Reward | TD target | Update |
 |---|---|---|---|
@@ -147,9 +217,6 @@ Only $V(E)$ changed. MC with the same $\alpha$ moves C, B, D and E toward the re
 
 </v-click>
 
-<!--
-MC with alpha = 0.1, first-visit: V(B), V(C), V(D), V(E) all become 0.5 + 0.1(1 - 0.5) = 0.55. Every-visit updates C twice, so V(C) = 0.55 + 0.1(1 - 0.55) = 0.595.
--->
 
 ---
 layout: top-title
@@ -180,14 +247,9 @@ Start from the values after walk 1, i.e. 0.5 everywhere except $V(E) = 0.55$.
 
 <v-click at="3">
 
-In walk 3, $V(D)$ went up because $V(E)$ had gone up in walk 1. Good news moves back at most one square per walk.
+In walk 3, $V(D)$ went up because $V(E)$ had gone up in walk 1. Each TD update passes news back only one square.
 
 </v-click>
-
-<!--
-Walk 2: C to B and B to A give TD errors of 0. A to the river: V(A) = 0.5 + 0.1(0 + 0 - 0.5) = 0.45.
-Walk 3: C to D: 0.5 + 0.1(0 + 0.5 - 0.5) = 0.5. D to E: 0.5 + 0.1(0 + 0.55 - 0.5) = 0.505. E to home: 0.55 + 0.1(1 + 0 - 0.55) = 0.595.
--->
 
 ---
 layout: top-title
@@ -221,6 +283,13 @@ return V   (close to v_π)
 - It works for tasks that **never end** (with $\gamma < 1$), because it never needs $G_t$.
 
 ---
+layout: section
+color: sky
+---
+
+# Part 2: MC or TD?
+
+---
 layout: top-title
 color: light
 align: lt
@@ -233,7 +302,7 @@ title: DP, MC or TD
 
 :: content ::
 
-![Backup diagrams of DP, MC and TD](./images/lec6_backup.svg){width=68% .mx-auto}
+![Backup diagrams of DP, MC and TD](./images/lec7_backup.svg){width=60% .mx-auto}
 
 | | DP | MC | TD(0) |
 |---|---|---|---|
@@ -241,15 +310,11 @@ title: DP, MC or TD
 | Bootstraps (uses $V(s')$) | Yes | No | Yes |
 | Waits for the end of the episode | No | Yes | No |
 
-<!--
-TD samples one real path like MC, so it needs no model. It bootstraps like DP, so it does not wait for the end.
--->
 
 ---
-layout: top-title-two-cols
-columns: is-6
-align: l-lt-lt
+layout: top-title
 color: light
+align: lt
 title: Bias and variance
 ---
 
@@ -257,11 +322,11 @@ title: Bias and variance
 
 # Which Target Is Better?
 
-:: left ::
+:: content ::
 
 **MC target**: $G_t$
 
-- No bias. $G_t$ is a real sample of $v_\pi(S_t)$.
+- No bias. On average, $G_t$ equals $v_\pi(S_t)$.
 - High variance. It depends on every random step until the end.
 
 **TD target**: $R_{t+1} + \gamma V(S_{t+1})$
@@ -269,22 +334,13 @@ title: Bias and variance
 - Biased while $V$ is still wrong.
 - Low variance. It depends on one random step only.
 
-:: right ::
+In practice, TD usually learns faster. The next slide shows this on the bridge walk.
 
-| | MC | TD |
-|---|---|---|
-| Bias | None | Yes, it shrinks as $V$ improves |
-| Variance | High | Low |
-| Learns during the episode | No | Yes |
-| Tasks that never end | No | Yes |
-
-In practice TD usually learns faster. The next slide shows this on the bridge walk.
 
 ---
-layout: top-title-two-cols
-columns: is-7
-align: l-lt-lt
+layout: top-title
 color: light
+align: lt
 title: The bridge walk again
 ---
 
@@ -292,20 +348,14 @@ title: The bridge walk again
 
 # MC vs TD on the Bridge Walk
 
-:: left ::
+:: content ::
 
-![TD estimates after 0, 1, 10 and 100 walks, and the error of TD and MC](./images/lec6_td_vs_mc.svg){width=100%}
+![One TD run, and the error of TD and MC averaged over 200 runs](./images/lec7_td_vs_mc.svg){width=72% .mx-auto}
 
-:: right ::
+- **Left**, one TD run: after 1 walk, only $V(A)$ moved. After 100 walks, all values are close.
+- **Right**: TD has a lower error than MC for every step size we tried.
+- A larger $\alpha$ learns faster at first, but then its error stays flat, because each update jumps.
 
-- **Left**: after one walk that ended in 🌊, only $V(A)$ moved. After 100 walks, A, B and C are close to the true values, but D and E are still about 0.1 too high.
-- **Right**: after the first few walks, TD has a lower error than MC for every step size we tried.
-- A larger $\alpha$ learns faster at first, but the error stops going down, because each update keeps jumping.
-
-<!--
-All values start at 0.5, gamma = 1. MC here is every-visit MC with a fixed step size. The error is the root mean square error over A to E, averaged over 200 runs with fixed seeds.
-This is the setup of Sutton and Barto, Example 6.2.
--->
 
 ---
 layout: top-title
@@ -320,7 +370,7 @@ title: Lab preview
 
 :: content ::
 
-We reuse the `BridgeWalk` environment from last week.
+We reuse the `BridgeWalk` environment from lecture 5.
 
 ```python
 import numpy as np
@@ -341,10 +391,6 @@ for walk in range(5000):
 ```
 
 Try it: run TD(0) and MC on the same walks with the same step sizes and compare their errors.
-
-<!--
-With alpha = 0.01 and 5,000 walks, the values come within about 0.04 of the true values.
--->
 
 ---
 layout: top-title
@@ -383,29 +429,20 @@ title: Apply it
 
 :: content ::
 
-1. The network outputs a guess of how the game will end. Which quantity from today is this, $v_\pi$ or $q_\pi$? Of which policy?
+1. The network outputs a guess of how the game will end. Is this $v_\pi$ or $q_\pi$? Of which policy?
 2. The reward comes only at the end of the game. Why can TD still learn from every move?
 3. Backgammon has dice. Does the TD update need the dice probabilities?
 4. To pick a move, TD-Gammon looks at the board after each legal move and takes the best one. Is it using a model? Which part of the game does it need to know?
 5. Why does TD-Gammon use a neural network and not a table?
 6. It learned by playing against itself. How is this like the GPI loop of MC control?
 
-<!--
-Answers.
-1. A state value, i.e. v of the current self-play policy. It is read as the expected result of the game, e.g. the chance of winning.
-2. Each move's guess is moved toward the guess after the next move. The final reward moves the last guess, and over many games the good news moves back.
-3. No. The dice only decide which positions it sees.
-4. It needs the rules, i.e. which board each move leads to, but not the dice. This is a value of the position after the move, which some books call an afterstate.
-5. There are far too many board positions for a table. We come back to this in week 9.
-6. Evaluate: TD updates the values. Improve: the player picks the best move under the new values. The two happen at every move.
--->
 
 ---
 layout: section
 color: sky
 ---
 
-# Practice: Name the Parts
+# Part 3: Practice
 
 ---
 layout: top-title
@@ -420,7 +457,7 @@ title: Practice
 
 :: content ::
 
-Work in pairs. For each problem on the next slides, write:
+Work in pairs, 2 minutes per problem. For each problem on the next slides, write:
 
 | Part | Question |
 |---|---|
@@ -431,11 +468,6 @@ Work in pairs. For each problem on the next slides, write:
 | Model | Do we know where each action leads, and with what chance? |
 | Method | DP, MC or TD? Why? |
 
-You have 2 minutes per problem. Then we reveal the answer one part at a time.
-
-<!--
-Students only know TD prediction so far. For control problems where TD fits, "TD" is enough as an answer. TD control comes in the next lecture.
--->
 
 ---
 layout: top-title
@@ -465,9 +497,6 @@ A small shop orders new stock at the end of each day. The owner knows the chance
 
 </v-click>
 
-<!--
-The prices and costs are known too, so the reward of each order is known. This is the classic inventory problem.
--->
 
 ---
 layout: top-title
@@ -497,10 +526,6 @@ A robot moves on a known floor map to reach a shelf. Every move goes exactly whe
 
 </v-click>
 
-<!--
-A shortest path search, e.g. breadth-first search, also solves it. That makes a good non-RL baseline. Not every problem needs RL.
--->
-
 ---
 layout: top-title
 color: light
@@ -528,10 +553,6 @@ An agent plays tic-tac-toe against an opponent whose style it does not know.
 **Why MC?** Games are short, the reward comes at the end and the boards fit in a table. TD also works.
 
 </v-click>
-
-<!--
-There are only a few thousand boards. Sutton and Barto use this game in Section 1.5 and learn it with a TD update.
--->
 
 ---
 layout: top-title
@@ -561,11 +582,6 @@ A thermostat controls the temperature of an office all year, day and night. Ther
 
 </v-click>
 
-<!--
-Ask the class what goes wrong if the reward leaves out discomfort: the agent learns to keep everything off.
-Why the outside temperature? Without it, the same room temperature can lead to very different next temperatures, so the state would not be Markov.
--->
-
 ---
 layout: top-title
 color: light
@@ -594,10 +610,6 @@ A sensor in a farm field collects readings. Every minute it decides whether to s
 
 </v-click>
 
-<!--
-MC works in theory, which makes this one good for discussion. A month has about 43,000 minutes, so one return adds up about 43,000 random steps.
--->
-
 ---
 layout: top-title
 color: light
@@ -622,14 +634,9 @@ A car drives in a city using its camera images.
 
 <v-click at="7">
 
-**Why none?** There are far too many camera images for a table, and the car almost never sees the same image twice. We need function approximation, which comes in week 9.
+**Why none?** There are far too many camera images for a table, and the car almost never sees the same image twice. We need function approximation, which comes in week 11.
 
 </v-click>
-
-<!--
-The actions are also continuous. Policy gradients and actor-critic handle this later in the course.
-Ask whether we want the car to learn by crashing in the real world. This is why simulators matter.
--->
 
 ---
 layout: top-title
@@ -652,7 +659,7 @@ title: Reflect
 
 - What broke all three methods? <span v-click="4" style="background: #fff3b0; padding: 0.1em 0.5em; border-radius: 0.3em;">too many states for a table</span>
 
-- Pick your own project. Which of the six problems does it look like? <span v-click="5" style="background: #fff3b0; padding: 0.1em 0.5em; border-radius: 0.3em;">bring the answer to the week 7 milestone</span>
+- Pick your own project. Which of the six problems does it look like? <span v-click="5" style="background: #fff3b0; padding: 0.1em 0.5em; border-radius: 0.3em;">its method is the one to try first for your working agent</span>
 
 ---
 layout: top-title
@@ -695,52 +702,44 @@ title: Your turn
 5. A task never ends and we do not know the model. Which of DP, MC and TD(0) can we use?
 6. After walk 1 of the bridge walk (C B C D E 🏠) with every value at 0.5 and $\alpha = 0.1$, which values does TD change? Which values does MC change?
 
-<!--
-Answers.
-1. To act greedily with v you need the model to see where each action leads. With q you just take the largest q(s, a).
-2. Greedy: 1 - 0.2 + 0.2/4 = 0.85. Each other action: 0.2/4 = 0.05.
-3. TD error = 0 + 0.6 - 0.4 = 0.2. New V(B) = 0.4 + 0.5(0.2) = 0.5.
-4. The TD target is biased because it uses V(S'). The MC return has more variance because it depends on every step until the end.
-5. TD(0) only. DP needs the model and MC needs episodes that end.
-6. TD changes only V(E), to 0.55. MC changes B, C, D and E, which all move toward the return 1.
--->
-
 ---
 layout: grid-cards
 cols: 4
 ---
 
+# Key Ideas
+
 :: card-1 ::
-#### Action values
-Without a model, learn $q(s, a)$ so the greedy step is $\arg\max_a q(s, a)$
-
-:: card-2 ::
-#### $\epsilon$-greedy
-Mostly take the best action, sometimes a random one, so every action keeps being tried
-
-:: card-3 ::
-#### MC control
-GPI with one episode of evaluation before each improvement
-
-:: card-4 ::
-#### On-policy
-The policy that plays is the policy that we improve
-
-:: card-5 ::
 #### TD target
 $R_{t+1} + \gamma V(S_{t+1})$, i.e. one real reward plus a guess
 
-:: card-6 ::
+:: card-2 ::
 #### TD error
-$\delta_t = R_{t+1} + \gamma V(S_{t+1}) - V(S_t)$
+$\delta_t$ = TD target − $V(S_t)$, i.e. how far off the old guess was
 
-:: card-7 ::
+:: card-3 ::
 #### Bootstrapping
 Update a guess from another guess. DP and TD do it, MC does not
 
-:: card-8 ::
+:: card-4 ::
+#### Every step
+TD updates after each step, so it learns in long tasks and in tasks that never end
+
+:: card-5 ::
+#### No model
+Like MC, TD needs no model. It learns from experience
+
+:: card-6 ::
 #### MC vs TD
-MC has no bias but high variance. TD has some bias, low variance and does not wait for the end
+MC has no bias but high variance. TD has some bias and low variance
+
+:: card-7 ::
+#### Step size
+A larger $\alpha$ learns faster at first, but then the error stops going down
+
+:: card-8 ::
+#### DP, MC or TD
+Model known and few states: DP. Long or endless episodes: TD
 
 ---
 layout: top-title
@@ -755,14 +754,24 @@ title: Before next week
 
 :: content ::
 
-1. **Read Sutton and Barto, Sections 5.3, 5.4, 6.1 and 6.2**.
+1. **Read Sutton and Barto, Sections 6.1 and 6.2**.
 2. **Write a short response to the TD-Gammon paper**, with a focus on the questions on the slide.
-3. **Read the elevator paper for week 7**: Crites and Barto, Improving Elevator Performance Using Reinforcement Learning, NeurIPS 8 (1996).
-4. **Project milestone in week 7**: MDP specification, Gymnasium environment and non-RL baseline results.
+3. **Read the elevator paper for next week**: Crites and Barto, Improving Elevator Performance Using Reinforcement Learning, NeurIPS 8 (1996).
+4. **Assignment 5** (MC control on FrozenLake) is due on 27 November.
+5. **Next project milestone**: a working RL agent with training curves and your mentor's check.
 
-Next lecture: TD control, i.e. SARSA and Q-learning.
+Next lecture: TD control, i.e. Q-learning and SARSA.
 
 <AdmonitionType type='tip'>
-Fill in today's six-row table for your own project. It is most of your week 7 MDP specification.
+Fill in today's six-row table for your own project. Does the method you plan to use fit your answers?
 </AdmonitionType>
 
+---
+layout: section
+title: Questions
+class: text-center
+---
+
+# Learn More
+
+[Course Homepage](https://github.com/m-fakhry/DSAI-402-RL)
